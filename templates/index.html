@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🚀 Accident Dashboard</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+</head>
+
+<body>
+
+<!-- LOADER -->
+<div id="loader">Loading Dashboard...</div>
+
+<h1>🚗 Accident Analytics Dashboard</h1>
+
+<!-- FILTERS -->
+<form method="get">
+    <select name="state">
+        <option value="">🌍 All States</option>
+        {% for s in states %}
+        <option value="{{s}}">{{s}}</option>
+        {% endfor %}
+    </select>
+
+    <select name="day">
+        <option value="">📅 All Days</option>
+        {% for d in days %}
+        <option value="{{d}}">{{d}}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit">🔍 Apply Filter</button>
+</form>
+
+<!-- KPI CARDS -->
+<div class="cards">
+    <div class="card">Total: {{total}}</div>
+    <div class="card">Avg Severity: {{severity}}</div>
+    <div class="card">Top State: {{top_state}}</div>
+</div>
+
+<!-- CHARTS GRID -->
+<div class="grid">
+    <canvas id="hourChart"></canvas>
+    <canvas id="weatherChart"></canvas>
+    <canvas id="stateChart"></canvas>
+    <canvas id="dayChart"></canvas>
+    <canvas id="tempChart"></canvas>
+    <canvas id="visibilityChart"></canvas>
+</div>
+
+<!-- MAP -->
+<h2>📍 Accident Hotspots</h2>
+<div id="map"></div>
+
+<script>
+window.onload = function() {
+    document.getElementById("loader").style.display = "none";
+};
+
+// DATA FROM FLASK
+const hourData = JSON.parse('{{ hour_data | tojson | safe }}');
+const weatherData = JSON.parse('{{ weather_data | tojson | safe }}');
+const stateData = JSON.parse('{{ state_data | tojson | safe }}');
+const dayData = JSON.parse('{{ day_data | tojson | safe }}');
+const tempData = JSON.parse('{{ temp_data | tojson | safe }}');
+const visibilityData = JSON.parse('{{ visibility_data | tojson | safe }}');
+const lat = JSON.parse('{{ lat | tojson | safe }}');
+const lng = JSON.parse('{{ lng | tojson | safe }}');
+
+// CHARTS
+
+new Chart(document.getElementById("hourChart"), {
+    type: 'bar',
+    data: {
+        labels: Object.keys(hourData),
+        datasets: [{
+            label: 'Accidents by Hour',
+            data: Object.values(hourData)
+        }]
+    }
+});
+
+new Chart(document.getElementById("weatherChart"), {
+    type: 'bar',
+    data: {
+        labels: Object.keys(weatherData),
+        datasets: [{
+            label: 'Weather Impact',
+            data: Object.values(weatherData)
+        }]
+    }
+});
+
+new Chart(document.getElementById("stateChart"), {
+    type: 'bar',
+    data: {
+        labels: Object.keys(stateData),
+        datasets: [{
+            label: 'Top States',
+            data: Object.values(stateData)
+        }]
+    }
+});
+
+new Chart(document.getElementById("dayChart"), {
+    type: 'bar',
+    data: {
+        labels: Object.keys(dayData),
+        datasets: [{
+            label: 'Accidents by Day',
+            data: Object.values(dayData)
+        }]
+    }
+});
+
+new Chart(document.getElementById("tempChart"), {
+    type: 'line',
+    data: {
+        labels: tempData,
+        datasets: [{
+            label: 'Temperature',
+            data: tempData
+        }]
+    }
+});
+
+new Chart(document.getElementById("visibilityChart"), {
+    type: 'line',
+    data: {
+        labels: visibilityData,
+        datasets: [{
+            label: 'Visibility',
+            data: visibilityData
+        }]
+    }
+});
+
+// MAP
+var map = L.map('map').setView([37.77, -122.42], 5);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+}).addTo(map);
+
+for (let i = 0; i < lat.length; i++) {
+    L.circleMarker([lat[i], lng[i]], {
+        radius: 2
+    }).addTo(map);
+}
+
+</script>
+
+</body>
+</html>
